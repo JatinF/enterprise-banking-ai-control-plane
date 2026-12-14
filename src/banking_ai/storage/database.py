@@ -1,12 +1,10 @@
 # language: Python 3.12, file: src/banking_ai/storage/database.py
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import declarative_base, sessionmaker
 
 from banking_ai.configuration.settings import get_settings
 
-
-class Base(DeclarativeBase):
-    pass
+Base = declarative_base()
 
 
 def get_engine():

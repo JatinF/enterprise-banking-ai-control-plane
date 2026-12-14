@@ -1,5 +1,6 @@
 # language: Python 3.12, file: src/banking_ai/responsible_ai/guardrails.py
 import re
+
 from pydantic import BaseModel
 
 INJECTION_PATTERNS = [

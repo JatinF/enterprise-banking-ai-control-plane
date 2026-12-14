@@ -1,5 +1,6 @@
 # language: Python 3.12, file: src/banking_ai/rag/retrieval/hybrid_search.py
 import math
+
 from pydantic import BaseModel, Field
 
 from banking_ai.authorization.rbac import can_access_classification

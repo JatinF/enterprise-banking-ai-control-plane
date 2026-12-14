@@ -1,17 +1,24 @@
 {
   "evaluation": {
-    "rag_recall_at_3": 0.75,
-    "abstention_accuracy": 1.0,
-    "avg_groundedness": 0.5195,
+    "sample_size": 200,
+    "rag_recall_at_3": 1.0,
+    "rag_mrr": 1.0,
+    "abstention_accuracy": 0.9,
+    "avg_groundedness": 0.6873,
+    "authorization_block_rate": 1.0,
     "injection_block_rate": 1.0,
     "passed_quality_gates": true
   },
   "fraud_model_metrics": {
-    "precision": 0.0377,
-    "recall": 1.0,
-    "f1": 0.0727,
-    "pr_auc": 0.5189,
-    "roc_auc": 1.0
+    "split_methodology": "disjoint_train_600_val_200_test_200",
+    "selected_threshold": 0.85,
+    "precision": 0.1818,
+    "recall": 0.6667,
+    "f1": 0.2857,
+    "pr_auc": 0.2207,
+    "roc_auc": 0.9611,
+    "false_positive_rate": 0.0457,
+    "brier_score": 0.2543
   },
   "model_inventory": [
     {
@@ -38,7 +45,7 @@
         "FPR <= 0.15"
       ],
       "approval_records": [],
-      "updated_at": "2026-12-14T07:54:47.402091+00:00"
+      "updated_at": "2026-12-14T08:04:07.681616+00:00"
     },
     {
       "model_id": "banking-policy-rag-assistant",
@@ -63,7 +70,7 @@
         "Citation validity 100%"
       ],
       "approval_records": [],
-      "updated_at": "2026-12-14T07:54:47.402091+00:00"
+      "updated_at": "2026-12-14T08:04:07.681616+00:00"
     }
   ],
   "vendor_scorecards": [

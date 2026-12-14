@@ -1,5 +1,5 @@
 # language: Python 3.12, file: src/banking_ai/model_gateway/policies.py
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from banking_ai.core.enums import DataClassification, ProviderName
 

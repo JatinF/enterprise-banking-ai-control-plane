@@ -1,5 +1,6 @@
 # language: Python 3.12, file: src/banking_ai/model_gateway/providers/base.py
 from abc import ABC, abstractmethod
+
 from pydantic import BaseModel, Field
 
 from banking_ai.core.enums import ProviderName

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: enterprise-banking-ai-control-plane
+description: Helm chart for the Enterprise Banking AI Control Plane on AKS
+type: application
+version: 0.2.0
+appVersion: "0.2.0"

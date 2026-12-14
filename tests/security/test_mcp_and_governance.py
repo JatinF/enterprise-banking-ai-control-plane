@@ -3,7 +3,11 @@ import pytest
 
 from banking_ai.audit.logger import audit_logger
 from banking_ai.core.enums import Role
-from banking_ai.core.exceptions import ApprovalRequiredError, AuthorizationError, PolicyViolationError
+from banking_ai.core.exceptions import (
+    ApprovalRequiredError,
+    AuthorizationError,
+    PolicyViolationError,
+)
 from banking_ai.governance.approvals.workflow import approval_manager
 from banking_ai.identity.auth import Principal
 from banking_ai.mcp.server import mcp_server
@@ -56,6 +60,45 @@ def test_hitl_approval_gate_enforced_and_completes_after_approval() -> None:
     )
     assert res["status"] == "queued_for_human_review"
     assert audit_logger.verify_chain() is True
+
+    # Replay / reuse of a consumed approval must be rejected
+    with pytest.raises(PolicyViolationError):
+        mcp_server.execute(
+            tool_name="create_review_request",
+            principal=analyst,
+            arguments={"subject": "High risk wire review"},
+            correlation_id="corr-hitl-3",
+            approval_id=approval_id,
+        )
+
+
+def test_self_approval_and_payload_tampering_rejected() -> None:
+    compliance = Principal(subject="comp-self", tenant_id="tenant-retail-bank", roles=[Role.COMPLIANCE_OFFICER])
+    other_compliance = Principal(subject="comp-other", tenant_id="tenant-retail-bank", roles=[Role.COMPLIANCE_OFFICER])
+
+    with pytest.raises(ApprovalRequiredError) as exc_info:
+        mcp_server.execute(
+            tool_name="create_review_request",
+            principal=compliance,
+            arguments={"subject": "Original payload"},
+            correlation_id="corr-self-1",
+        )
+    approval_id = exc_info.value.approval_id
+
+    # Maker-checker: requester cannot approve own request
+    with pytest.raises(AuthorizationError):
+        approval_manager.decide(approval_id, principal=compliance, approve=True)
+
+    # Another officer approves, but tampered payload must fail digest check
+    approval_manager.decide(approval_id, principal=other_compliance, approve=True)
+    with pytest.raises(PolicyViolationError):
+        mcp_server.execute(
+            tool_name="create_review_request",
+            principal=compliance,
+            arguments={"subject": "Tampered payload"},
+            correlation_id="corr-self-2",
+            approval_id=approval_id,
+        )
 
 
 def test_prompt_injection_blocked() -> None:

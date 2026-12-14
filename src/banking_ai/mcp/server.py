@@ -4,8 +4,11 @@ from typing import Any
 
 from banking_ai.audit.logger import audit_logger
 from banking_ai.authorization.rbac import can_access_classification, require_any_role
-from banking_ai.core.enums import ApprovalStatus
-from banking_ai.core.exceptions import ApprovalRequiredError, AuthorizationError, PolicyViolationError
+from banking_ai.core.exceptions import (
+    ApprovalRequiredError,
+    AuthorizationError,
+    PolicyViolationError,
+)
 from banking_ai.governance.approvals.workflow import approval_manager
 from banking_ai.identity.auth import Principal
 from banking_ai.mcp.registry import MCP_TOOL_REGISTRY
@@ -69,8 +72,7 @@ class GovernedMCPServer:
             )
 
         if spec.requires_human_approval:
-            req = approval_manager.get(approval_id) if approval_id else None
-            if req is None or req.status != ApprovalStatus.APPROVED:
+            if not approval_id:
                 pending = approval_manager.submit(
                     tenant_id=principal.tenant_id,
                     requested_by=principal.subject,
@@ -92,6 +94,13 @@ class GovernedMCPServer:
                     f"Tool '{tool_name}' requires human approval before execution.",
                     approval_id=pending.approval_id,
                 )
+            approval_manager.verify_and_consume(
+                approval_id,
+                tenant_id=principal.tenant_id,
+                requested_by=principal.subject,
+                action_name=f"mcp:{tool_name}",
+                payload=arguments,
+            )
 
         handler = self._handlers.get(tool_name)
         if handler is None:

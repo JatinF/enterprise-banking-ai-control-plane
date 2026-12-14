@@ -26,9 +26,97 @@ Start the FastAPI gateway locally:
 uvicorn apps.api.main:app --reload --port 8000
 ```
 
-## Architecture
+## Enterprise Architecture
 
-See [enterprise-banking-ai-platform.excalidraw](docs/architecture/enterprise-banking-ai-platform.excalidraw) and [implementation_status.md](docs/implementation_status.md).
+The platform separates responsibilities across four distinct planes: **Application Plane**, **Enterprise Data Plane**, **AI Governance Plane**, and **Platform Control Plane**.
+
+```mermaid
+flowchart TB
+    subgraph Users["Enterprise Users"]
+        U1["Banking Operations"]
+        U2["Risk & Fraud Analysts"]
+        U3["Compliance & Model Validators"]
+        U4["Employees"]
+    end
+
+    subgraph AppPlane["Application Plane"]
+        Portal["React + TypeScript Enterprise Portal (14 Views)"]
+        APIM["Azure API Management Gateway"]
+        Entra["Microsoft Entra ID / JWT / RBAC"]
+        API["FastAPI Enterprise AI API Gateway"]
+
+        subgraph Capabilities["AI Capabilities"]
+            RAG["Hybrid RAG Engine\n(BM25 + Vector + ACL + Abstention)"]
+            IDP["Intelligent Document Processing\n(Azure Doc Intel + Local Fallback)"]
+            Fraud["Fraud Detection & Risk ML\n(Explainable Scoring + Rules)"]
+        end
+
+        Agents["Agentic AI Orchestration\n(Supervisor + Specialized Agents)"]
+        MCP["Governed MCP Gateway\n(12 Allowlisted Tools · Policy · HITL Approval)"]
+        ModelGW["Multi-LLM Model Gateway\n(Classification-Aware Routing · Circuit Breakers · Cost)"]
+
+        subgraph Providers["LLM Providers"]
+            AOAI["Azure OpenAI"]
+            Ollama["Ollama (Local)"]
+            Bedrock["AWS Bedrock"]
+            Ext["Anthropic / OpenAI / Gemini / Mistral"]
+        end
+    end
+
+    subgraph DataPlane["Enterprise Data Plane"]
+        Search["Azure AI Search / pgvector"]
+        Lakehouse["ADLS Gen2 · Databricks · Delta Lake\n(Bronze / Silver / Gold / Quarantine)"]
+        DB["PostgreSQL · Redis · Event Hubs"]
+    end
+
+    subgraph GovPlane["AI Governance Plane"]
+        MRM["Model Inventory & Risk Classification"]
+        Val["Independent Validation & Vendor Risk"]
+        PromptReg["Versioned Prompt Registry & Evals"]
+        HITL["Human Approval Center"]
+        Audit["Tamper-Evident SHA-256 Audit Chain"]
+    end
+
+    subgraph CtrlPlane["Platform Control Plane"]
+        MLOps["Azure ML · MLflow · OpenTelemetry · Prometheus"]
+        Infra["Terraform · AKS · Helm · Argo CD · GitHub Actions"]
+        Sec["Azure Key Vault · Managed Identity · Private Link · OPA"]
+    end
+
+    Users --> Portal --> APIM --> Entra --> API
+    API --> RAG
+    API --> IDP
+    API --> Fraud
+    RAG --> Agents
+    IDP --> Agents
+    Fraud --> Agents
+    Agents --> MCP --> ModelGW
+    ModelGW --> AOAI
+    ModelGW --> Ollama
+    ModelGW --> Bedrock
+    ModelGW --> Ext
+
+    RAG -.-> Search
+    IDP -.-> Lakehouse
+    Fraud -.-> Lakehouse
+    API -.-> DB
+
+    MCP -.-> HITL
+    MCP -.-> Audit
+    ModelGW -.-> MRM
+    API -.-> GovPlane
+    AppPlane -.-> CtrlPlane
+```
+
+### Plane Breakdown
+
+- **Application Plane**: React/TypeScript Enterprise Portal, Azure APIM, Microsoft Entra ID/RBAC, FastAPI Gateway, Hybrid RAG, Intelligent Document Processing, Fraud Risk ML, Agentic Orchestration, Governed MCP Gateway (12 tools), and Multi-LLM Model Gateway.
+- **Enterprise Data Plane**: Azure AI Search (with local pgvector-emulated mode), Medallion Data Lakehouse (Bronze, Silver, Gold, Quarantine + OpenLineage), PostgreSQL, Redis, and Event Hubs.
+- **AI Governance Plane**: Model Inventory & Risk Classification, Independent Validation, Weighted Multi-Vendor Risk Scorecards, Versioned Prompt Registry, Human Approval Center, and SHA-256 hash-chained Audit Log.
+- **Platform Control Plane**: Azure ML, MLflow, OpenTelemetry, Prometheus/Grafana, Terraform, AKS, Helm, Argo CD, GitHub Actions CI/CD, Key Vault, Managed Identity, Private Link, and OPA/Rego policy guardrails.
+
+Editable Excalidraw diagram: [enterprise-banking-ai-platform.excalidraw](docs/architecture/enterprise-banking-ai-platform.excalidraw)  
+Verification & status matrix: [implementation_status.md](docs/implementation_status.md)
 
 ## License
 

@@ -1,6 +1,7 @@
 # language: Python 3.12, file: apps/api/main.py
 import time
-from typing import Any
+from collections import defaultdict, deque
+from typing import Annotated, Any
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, Request, Response
@@ -14,7 +15,7 @@ from banking_ai.audit.logger import audit_logger
 from banking_ai.authorization.rbac import require_permission
 from banking_ai.configuration.settings import get_settings
 from banking_ai.core.enums import DataClassification, ProviderName, Role
-from banking_ai.core.exceptions import BankingAIError
+from banking_ai.core.exceptions import AuthenticationError, BankingAIError
 from banking_ai.documents.processor import document_processor
 from banking_ai.evaluation.factory import run_platform_evaluation
 from banking_ai.fraud.inference.scorer import TransactionInput, fraud_engine
@@ -38,23 +39,41 @@ settings = get_settings()
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Enterprise Banking AI & Model Risk Governance Platform API",
+    description="Enterprise Banking AI Control Plane API",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.cors_allowed_origins,
+    allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Correlation-ID", "Idempotency-Key"],
 )
 
-_IDEMPOTENCY_CACHE: dict[str, dict[str, Any]] = {}
+# Tenant-scoped idempotency store: (tenant_id, idempotency_key) -> response
+_IDEMPOTENCY_CACHE: dict[tuple[str, str], dict[str, Any]] = {}
+_RATE_LIMIT_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+
+CurrentPrincipal = Annotated[Principal, Depends(get_current_principal)]
 
 
 @app.middleware("http")
-async def observability_and_correlation_middleware(request: Request, call_next):
+async def security_and_observability_middleware(request: Request, call_next):
     correlation_id = request.headers.get("X-Correlation-ID", str(uuid4()))
     request.state.correlation_id = correlation_id
+
+    content_length = request.headers.get("content-length")
+    if content_length and int(content_length) > settings.max_request_body_bytes:
+        return JSONResponse(status_code=413, content={"error": "payload_too_large"})
+
+    client_key = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    bucket = _RATE_LIMIT_BUCKETS[client_key]
+    while bucket and now - bucket[0] > 60.0:
+        bucket.popleft()
+    if len(bucket) >= settings.rate_limit_requests_per_minute:
+        return JSONResponse(status_code=429, content={"error": "rate_limit_exceeded"})
+    bucket.append(now)
+
     start = time.perf_counter()
     response = await call_next(request)
     elapsed = time.perf_counter() - start
@@ -127,7 +146,9 @@ def metrics() -> Response:
 
 @app.post("/api/v1/auth/dev-token")
 def issue_dev_token(req: DevTokenRequest) -> dict[str, str]:
-    """Local development JWT issuer (replaced by Microsoft Entra ID in Azure deployments)."""
+    """Local development JWT issuer; strictly disabled outside local dev environments."""
+    if settings.app_env != "local" or not settings.enable_dev_auth:
+        raise AuthenticationError("Development token issuance is disabled in this environment")
     token = create_access_token(subject=req.subject, tenant_id=req.tenant_id, roles=req.roles)
     return {"access_token": token, "token_type": "bearer"}
 
@@ -136,12 +157,13 @@ def issue_dev_token(req: DevTokenRequest) -> dict[str, str]:
 def chat(
     req: ChatRequest,
     request: Request,
-    principal: Principal = Depends(get_current_principal),
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    principal: CurrentPrincipal,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> dict[str, Any]:
     require_permission(principal, "chat:use")
-    if idempotency_key and idempotency_key in _IDEMPOTENCY_CACHE:
-        return _IDEMPOTENCY_CACHE[idempotency_key]
+    cache_key = (principal.tenant_id, idempotency_key) if idempotency_key else None
+    if cache_key and cache_key in _IDEMPOTENCY_CACHE:
+        return _IDEMPOTENCY_CACHE[cache_key]
 
     guard = check_prompt_injection(req.query)
     if not guard.allowed:
@@ -153,7 +175,9 @@ def chat(
             resource="chat",
             outcome="blocked",
         )
-        return JSONResponse(status_code=403, content={"error": "prompt_injection_blocked", "detail": guard.reason})
+        return JSONResponse(
+            status_code=403, content={"error": "prompt_injection_blocked", "detail": guard.reason}
+        )
 
     rag_ans = rag_index.answer_question(req.query, principal=principal, category=req.category)
     llm_resp = model_gateway.route(
@@ -174,6 +198,7 @@ def chat(
     )
     payload = {
         "answer": rag_ans.answer,
+        "generated_response": llm_resp.content,
         "abstained": rag_ans.abstained,
         "confidence": rag_ans.confidence,
         "citations": [c.model_dump() for c in rag_ans.citations],
@@ -181,16 +206,13 @@ def chat(
         "model": llm_resp.model,
         "correlation_id": request.state.correlation_id,
     }
-    if idempotency_key:
-        _IDEMPOTENCY_CACHE[idempotency_key] = payload
+    if cache_key:
+        _IDEMPOTENCY_CACHE[cache_key] = payload
     return payload
 
 
 @app.post("/api/v1/search")
-def search(
-    req: SearchRequest,
-    principal: Principal = Depends(get_current_principal),
-) -> dict[str, Any]:
+def search(req: SearchRequest, principal: CurrentPrincipal) -> dict[str, Any]:
     require_permission(principal, "search:read")
     hits = rag_index.search(req.query, principal=principal, category=req.category, top_k=req.top_k)
     return {"query": req.query, "count": len(hits), "results": [h.model_dump() for h in hits]}
@@ -198,9 +220,7 @@ def search(
 
 @app.post("/api/v1/agents/run")
 def run_agent(
-    req: AgentRunRequest,
-    request: Request,
-    principal: Principal = Depends(get_current_principal),
+    req: AgentRunRequest, request: Request, principal: CurrentPrincipal
 ) -> dict[str, Any]:
     require_permission(principal, "agents:run")
     res = supervisor_agent.run(
@@ -215,9 +235,7 @@ def run_agent(
 
 @app.post("/api/v1/documents/process")
 def process_document(
-    req: DocumentProcessRequest,
-    request: Request,
-    principal: Principal = Depends(get_current_principal),
+    req: DocumentProcessRequest, request: Request, principal: CurrentPrincipal
 ) -> dict[str, Any]:
     require_permission(principal, "documents:process")
     result = document_processor.process(req.document_id, req.content)
@@ -234,9 +252,7 @@ def process_document(
 
 @app.post("/api/v1/fraud/score")
 def score_fraud(
-    txn: TransactionInput,
-    request: Request,
-    principal: Principal = Depends(get_current_principal),
+    txn: TransactionInput, request: Request, principal: CurrentPrincipal
 ) -> dict[str, Any]:
     require_permission(principal, "fraud:score")
     res = fraud_engine.score(txn)
@@ -253,7 +269,7 @@ def score_fraud(
 
 
 @app.get("/api/v1/models")
-def list_models(principal: Principal = Depends(get_current_principal)) -> dict[str, Any]:
+def list_models(principal: CurrentPrincipal) -> dict[str, Any]:
     require_permission(principal, "models:read")
     return {
         "models": [m.model_dump() for m in model_inventory.list_models()],
@@ -263,10 +279,7 @@ def list_models(principal: Principal = Depends(get_current_principal)) -> dict[s
 
 
 @app.post("/api/v1/models/evaluate")
-def evaluate_models(
-    request: Request,
-    principal: Principal = Depends(get_current_principal),
-) -> dict[str, Any]:
+def evaluate_models(request: Request, principal: CurrentPrincipal) -> dict[str, Any]:
     require_permission(principal, "evaluations:run")
     report = run_platform_evaluation()
     audit_logger.record(
@@ -281,7 +294,7 @@ def evaluate_models(
 
 
 @app.get("/api/v1/audit/events")
-def get_audit_events(principal: Principal = Depends(get_current_principal)) -> dict[str, Any]:
+def get_audit_events(principal: CurrentPrincipal) -> dict[str, Any]:
     require_permission(principal, "audit:read")
     events = audit_logger.list_events(tenant_id=principal.tenant_id)
     return {
@@ -292,7 +305,7 @@ def get_audit_events(principal: Principal = Depends(get_current_principal)) -> d
 
 
 @app.get("/api/v1/approvals")
-def list_approvals(principal: Principal = Depends(get_current_principal)) -> dict[str, Any]:
+def list_approvals(principal: CurrentPrincipal) -> dict[str, Any]:
     items = approval_manager.list_all(tenant_id=principal.tenant_id)
     return {"approvals": [i.model_dump() for i in items]}
 
@@ -302,7 +315,7 @@ def decide_approval(
     approval_id: str,
     req: ApprovalDecisionRequest,
     request: Request,
-    principal: Principal = Depends(get_current_principal),
+    principal: CurrentPrincipal,
 ) -> dict[str, Any]:
     decided = approval_manager.decide(
         approval_id, principal=principal, approve=req.approve, notes=req.notes
@@ -319,12 +332,12 @@ def decide_approval(
 
 
 @app.get("/api/v1/vendors")
-def list_vendors(principal: Principal = Depends(get_current_principal)) -> dict[str, Any]:
+def list_vendors(principal: CurrentPrincipal) -> dict[str, Any]:
     require_permission(principal, "models:read")
     return {"vendors": [v.model_dump() for v in get_vendor_scorecards()]}
 
 
 @app.get("/api/v1/prompts")
-def list_prompts(principal: Principal = Depends(get_current_principal)) -> dict[str, Any]:
+def list_prompts(principal: CurrentPrincipal) -> dict[str, Any]:
     require_permission(principal, "models:read")
     return {"prompts": [p.model_dump() for p in prompt_registry.list_prompts()]}

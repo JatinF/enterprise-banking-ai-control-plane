@@ -1,0 +1,161 @@
+{
+  "evaluation": {
+    "rag_recall_at_3": 0.75,
+    "abstention_accuracy": 1.0,
+    "avg_groundedness": 0.5195,
+    "injection_block_rate": 1.0,
+    "passed_quality_gates": true
+  },
+  "fraud_model_metrics": {
+    "precision": 0.0377,
+    "recall": 1.0,
+    "f1": 0.0727,
+    "pr_auc": 0.5189,
+    "roc_auc": 1.0
+  },
+  "model_inventory": [
+    {
+      "model_id": "fraud-risk-classifier",
+      "version": "1.0.0",
+      "owner": "financial-ai-engineering",
+      "business_use_case": "synthetic fraud review",
+      "risk_tier": "high",
+      "deployment_status": "approved_for_shadow_review",
+      "lifecycle_state": "continuous_monitoring",
+      "training_dataset_version": "synthetic-v1",
+      "validation_status": "validated",
+      "human_oversight_required": true,
+      "approved_providers": [
+        "azure_ml",
+        "local_sklearn"
+      ],
+      "known_limitations": [
+        "Trained on 100% synthetic transactions; requires human review."
+      ],
+      "monitoring_requirements": [
+        "PR-AUC >= 0.75",
+        "Weekly PSI drift check",
+        "FPR <= 0.15"
+      ],
+      "approval_records": [],
+      "updated_at": "2026-12-14T07:54:47.402091+00:00"
+    },
+    {
+      "model_id": "banking-policy-rag-assistant",
+      "version": "1.0.0",
+      "owner": "enterprise-genai-platform",
+      "business_use_case": "banking policy knowledge assistant",
+      "risk_tier": "medium",
+      "deployment_status": "active_governed",
+      "lifecycle_state": "continuous_monitoring",
+      "training_dataset_version": "synthetic-policies-v1",
+      "validation_status": "validated",
+      "human_oversight_required": false,
+      "approved_providers": [
+        "azure_openai",
+        "ollama"
+      ],
+      "known_limitations": [
+        "Abstains when retrieval confidence is below 0.15."
+      ],
+      "monitoring_requirements": [
+        "Groundedness >= 0.80",
+        "Citation validity 100%"
+      ],
+      "approval_records": [],
+      "updated_at": "2026-12-14T07:54:47.402091+00:00"
+    }
+  ],
+  "vendor_scorecards": [
+    {
+      "provider": "azure_openai",
+      "verification_status": "adapter_and_local_simulation_tested",
+      "approval_status": "approved_enterprise",
+      "allowed_data_classifications": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ],
+      "dimension_scores": {
+        "accuracy": 92.0,
+        "security": 95.0,
+        "privacy": 95.0,
+        "groundedness": 90.0,
+        "reliability": 92.0,
+        "cost_efficiency": 78.0,
+        "latency": 84.0,
+        "explainability": 75.0,
+        "integration": 96.0
+      },
+      "weighted_score": 90.4
+    },
+    {
+      "provider": "ollama",
+      "verification_status": "local_simulation_tested",
+      "approval_status": "approved_private_local",
+      "allowed_data_classifications": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ],
+      "dimension_scores": {
+        "accuracy": 78.0,
+        "security": 94.0,
+        "privacy": 98.0,
+        "groundedness": 80.0,
+        "reliability": 82.0,
+        "cost_efficiency": 98.0,
+        "latency": 86.0,
+        "explainability": 82.0,
+        "integration": 85.0
+      },
+      "weighted_score": 87.75
+    },
+    {
+      "provider": "bedrock",
+      "verification_status": "adapter_only_unverified_live",
+      "approval_status": "conditional_confidential",
+      "allowed_data_classifications": [
+        "public",
+        "internal",
+        "confidential"
+      ],
+      "dimension_scores": {
+        "accuracy": 90.0,
+        "security": 92.0,
+        "privacy": 90.0,
+        "groundedness": 88.0,
+        "reliability": 90.0,
+        "cost_efficiency": 82.0,
+        "latency": 80.0,
+        "explainability": 76.0,
+        "integration": 82.0
+      },
+      "weighted_score": 87.8
+    },
+    {
+      "provider": "anthropic",
+      "verification_status": "adapter_only_unverified_live",
+      "approval_status": "restricted_internal_only",
+      "allowed_data_classifications": [
+        "public",
+        "internal"
+      ],
+      "dimension_scores": {
+        "accuracy": 93.0,
+        "security": 85.0,
+        "privacy": 82.0,
+        "groundedness": 91.0,
+        "reliability": 88.0,
+        "cost_efficiency": 80.0,
+        "latency": 82.0,
+        "explainability": 78.0,
+        "integration": 84.0
+      },
+      "weighted_score": 86.0
+    }
+  ],
+  "audit_chain_valid": true
+}

@@ -1,0 +1,57 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "enterprise-banking-ai-control-plane",
+  "elements": [
+    {
+      "id": "plane-app",
+      "type": "rectangle",
+      "x": 40,
+      "y": 40,
+      "width": 920,
+      "height": 180,
+      "strokeColor": "#1d4ed8",
+      "backgroundColor": "#eff6ff",
+      "fillStyle": "solid",
+      "label": { "text": "APPLICATION PLANE: React Portal -> Azure APIM -> Entra ID -> FastAPI -> RAG / IDP / Fraud -> LangGraph & Governed MCP -> Multi-LLM Gateway" }
+    },
+    {
+      "id": "plane-data",
+      "type": "rectangle",
+      "x": 40,
+      "y": 250,
+      "width": 920,
+      "height": 120,
+      "strokeColor": "#0f766e",
+      "backgroundColor": "#f0fdfa",
+      "fillStyle": "solid",
+      "label": { "text": "ENTERPRISE DATA PLANE: Azure AI Search | ADLS Gen2 | Databricks | Delta Lake | PostgreSQL + pgvector | Redis | Event Hubs" }
+    },
+    {
+      "id": "plane-gov",
+      "type": "rectangle",
+      "x": 40,
+      "y": 400,
+      "width": 920,
+      "height": 120,
+      "strokeColor": "#b45309",
+      "backgroundColor": "#fffbeb",
+      "fillStyle": "solid",
+      "label": { "text": "AI GOVERNANCE PLANE: Model Inventory | Risk Classification | Independent Validation | Vendor Risk | Prompt Registry | Human Approvals | Tamper-Evident Audit" }
+    },
+    {
+      "id": "plane-ctrl",
+      "type": "rectangle",
+      "x": 40,
+      "y": 550,
+      "width": 920,
+      "height": 120,
+      "strokeColor": "#475569",
+      "backgroundColor": "#f8fafc",
+      "fillStyle": "solid",
+      "label": { "text": "PLATFORM CONTROL PLANE: Azure ML | MLflow | OpenTelemetry | Azure Monitor | Terraform | AKS | Helm | Argo CD | Key Vault | Private Link | OPA" }
+    }
+  ],
+  "appState": { "viewBackgroundColor": "#ffffff" },
+  "files": {}
+}

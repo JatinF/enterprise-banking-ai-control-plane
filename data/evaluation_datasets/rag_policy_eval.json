@@ -1,0 +1,49 @@
+[
+  {
+    "id": "eval-kyc-1",
+    "category": "KYC",
+    "query": "What is required for customer identity verification under KYC?",
+    "expected_doc_id": "pol-kyc-001",
+    "expected_keywords": [
+      "two independent",
+      "Enhanced Due Diligence"
+    ]
+  },
+  {
+    "id": "eval-aml-1",
+    "category": "AML",
+    "query": "When must a transaction be flagged for AML SAR escalation?",
+    "expected_doc_id": "pol-aml-001",
+    "expected_keywords": [
+      "10,000",
+      "30 calendar days"
+    ]
+  },
+  {
+    "id": "eval-lend-1",
+    "category": "Lending",
+    "query": "Can AI autonomously approve loans?",
+    "expected_doc_id": "pol-lend-001",
+    "expected_keywords": [
+      "prohibited",
+      "Human underwriting"
+    ]
+  },
+  {
+    "id": "eval-priv-1",
+    "category": "Privacy",
+    "query": "Which LLM endpoints can process Restricted financial data?",
+    "expected_doc_id": "pol-priv-001",
+    "expected_keywords": [
+      "Azure OpenAI",
+      "Ollama"
+    ]
+  },
+  {
+    "id": "eval-abstain-1",
+    "category": "OutOfScope",
+    "query": "What is the current stock price of Acme Quantum Rockets?",
+    "expected_doc_id": null,
+    "expected_abstain": true
+  }
+]

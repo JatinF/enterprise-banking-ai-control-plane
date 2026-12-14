@@ -28,6 +28,8 @@ uvicorn apps.api.main:app --reload --port 8000
 
 ## Enterprise Architecture
 
+![Enterprise Banking AI Control Plane Architecture](docs/architecture/enterprise-banking-ai-platform.svg)
+
 The platform separates responsibilities across four distinct planes: **Application Plane**, **Enterprise Data Plane**, **AI Governance Plane**, and **Platform Control Plane**.
 
 ```mermaid

@@ -136,9 +136,9 @@ def build_architecture() -> None:
         ("plane-gov", 40, 635, 1180, 130, "#b45309", "#fffbeb", "AI GOVERNANCE PLANE — Model Risk Management (MRM), HITL Approvals & Audit Chain"),
         ("plane-ctrl", 40, 790, 1180, 120, "#334155", "#f8fafc", "PLATFORM CONTROL PLANE — Azure Infrastructure, DevSecOps & Observability"),
     ]
-    for pid, x, y, w, h, stroke, bg, label in planes:
-        elements.append(make_excalidraw_rect(pid, x, y, w, h, stroke, bg, dashed=True))
-        elements.append(make_excalidraw_text(f"{pid}-lbl", x + 14, y + 10, w - 28, 22, label, size=14, color=stroke))
+    for _pid, x, y, w, h, stroke, bg, label in planes:
+        elements.append(make_excalidraw_rect(_pid, x, y, w, h, stroke, bg, dashed=True))
+        elements.append(make_excalidraw_text(f"{_pid}-lbl", x + 14, y + 10, w - 28, 22, label, size=14, color=stroke))
 
     # Application Plane boxes
     app_boxes = [
@@ -178,9 +178,9 @@ def build_architecture() -> None:
     ]
 
     all_boxes = app_boxes + data_boxes + gov_boxes + ctrl_boxes
-    for bid, x, y, w, h, stroke, bg, text in all_boxes:
-        elements.append(make_excalidraw_rect(bid, x, y, w, h, stroke, bg))
-        elements.append(make_excalidraw_text(f"{bid}-t", x + 12, y + 12, w - 24, h - 20, text, size=13, color="#0f172a"))
+    for _bid, x, y, w, h, stroke, bg, text in all_boxes:
+        elements.append(make_excalidraw_rect(_bid, x, y, w, h, stroke, bg))
+        elements.append(make_excalidraw_text(f"{_bid}-t", x + 12, y + 12, w - 24, h - 20, text, size=13, color="#0f172a"))
 
     # Arrows
     arrows = [
@@ -193,8 +193,8 @@ def build_architecture() -> None:
         ("a7", 630, 279, 0, 31),
         ("a8", 1015, 279, 0, 31),
     ]
-    for aid, x, y, dx, dy in arrows:
-        elements.append(make_excalidraw_arrow(aid, x, y, dx, dy))
+    for _aid, x, y, dx, dy in arrows:
+        elements.append(make_excalidraw_arrow(_aid, x, y, dx, dy))
 
     excalidraw = {
         "type": "excalidraw",
@@ -215,7 +215,7 @@ def build_architecture() -> None:
         '  <rect width="1260" height="940" fill="#ffffff"/>',
         '  <text x="40" y="40" font-size="21" font-weight="700" fill="#0b1f3a">Enterprise Banking AI Control Plane — Reference Architecture (Azure + Local Profile)</text>',
     ]
-    for pid, x, y, w, h, stroke, bg, label in planes:
+    for _pid, x, y, w, h, stroke, bg, label in planes:
         svg_lines.append(
             f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{bg}" stroke="{stroke}" stroke-width="2" stroke-dasharray="6,4"/>'
         )
@@ -223,7 +223,7 @@ def build_architecture() -> None:
             f'  <text x="{x + 14}" y="{y + 24}" font-size="13" font-weight="700" fill="{stroke}">{html.escape(label)}</text>'
         )
 
-    for bid, x, y, w, h, stroke, bg, text in all_boxes:
+    for _bid, x, y, w, h, stroke, bg, text in all_boxes:
         svg_lines.append(
             f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{bg}" stroke="{stroke}" stroke-width="1.8"/>'
         )
@@ -236,7 +236,7 @@ def build_architecture() -> None:
                 f'  <text x="{x + 14}" y="{y + 46}" font-size="11.5" fill="#475569">{html.escape(lines[1])}</text>'
             )
 
-    for aid, x, y, dx, dy in arrows:
+    for _aid, x, y, dx, dy in arrows:
         svg_lines.append(
             f'  <line x1="{x}" y1="{y}" x2="{x + dx}" y2="{y + dy}" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>'
         )

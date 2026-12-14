@@ -12,6 +12,8 @@ provider "azurerm" {
   features {}
 }
 
+data "azurerm_client_config" "current" {}
+
 variable "environment" {
   type    = string
   default = "dev"
@@ -30,4 +32,48 @@ resource "azurerm_resource_group" "platform" {
     environment    = var.environment
     classification = "synthetic-only"
   }
+}
+
+module "networking" {
+  source              = "../../modules/networking"
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = azurerm_resource_group.platform.location
+  environment         = var.environment
+}
+
+module "aks" {
+  source              = "../../modules/aks"
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = azurerm_resource_group.platform.location
+  environment         = var.environment
+  subnet_id           = module.networking.aks_subnet_id
+}
+
+module "azure_openai" {
+  source              = "../../modules/azure_openai"
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = azurerm_resource_group.platform.location
+  environment         = var.environment
+}
+
+module "ai_search" {
+  source              = "../../modules/ai_search"
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = azurerm_resource_group.platform.location
+  environment         = var.environment
+}
+
+module "adls" {
+  source              = "../../modules/adls"
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = azurerm_resource_group.platform.location
+  environment         = var.environment
+}
+
+module "key_vault" {
+  source              = "../../modules/key_vault"
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = azurerm_resource_group.platform.location
+  environment         = var.environment
+  tenant_id           = data.azurerm_client_config.current.tenant_id
 }

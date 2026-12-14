@@ -1,0 +1,27 @@
+variable "resource_group_name" { type = string }
+variable "location" { type = string }
+variable "environment" { type = string }
+
+resource "azurerm_virtual_network" "main" {
+  name                = "vnet-banking-ai-${var.environment}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  address_space       = ["10.20.0.0/16"]
+}
+
+resource "azurerm_subnet" "aks" {
+  name                 = "snet-aks"
+  resource_group_name  = var.resource_group_name
+  virtual_network_name = azurerm_virtual_network.main.name
+  address_prefixes     = ["10.20.1.0/24"]
+}
+
+resource "azurerm_subnet" "private_endpoints" {
+  name                 = "snet-private-endpoints"
+  resource_group_name  = var.resource_group_name
+  virtual_network_name = azurerm_virtual_network.main.name
+  address_prefixes     = ["10.20.2.0/24"]
+}
+
+output "aks_subnet_id" { value = azurerm_subnet.aks.id }
+output "private_endpoints_subnet_id" { value = azurerm_subnet.private_endpoints.id }

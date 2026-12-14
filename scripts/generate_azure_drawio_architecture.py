@@ -1,5 +1,5 @@
 # language: Python 3.12, file: scripts/generate_azure_drawio_architecture.py
-"""Generate an Azure-native architecture diagram in Draw.io (.drawio) and crisp SVG (.svg) formats."""
+"""Generate an executive Azure-native architecture diagram with vector Azure service icons (SVG + Draw.io)."""
 
 import html
 import xml.etree.ElementTree as ET
@@ -10,62 +10,146 @@ ARCH_DIR = ROOT / "docs" / "architecture"
 ARCH_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def generate_azure_svg() -> str:
-    # Azure-native palette
-    azure_blue = "#0078D4"
-    azure_dark = "#004578"
-    azure_light = "#EFF6FC"
-    vnet_stroke = "#106EBE"
-    sec_orange = "#D83B01"
-    data_teal = "#008272"
-    gov_purple = "#5C2D91"
+def azure_icon_svg(icon_type: str, x: int, y: int) -> str:
+    """Return crisp 32x32 vector Azure-style service icons positioned at (x, y)."""
+    g = f'<g transform="translate({x},{y})">'
+    if icon_type == "entra":
+        # Microsoft Entra ID diamond + shield
+        body = (
+            '<polygon points="16,2 30,18 16,30 2,18" fill="url(#azBlue)"/>'
+            '<polygon points="16,7 24,18 16,25 8,18" fill="#FFFFFF" opacity="0.9"/>'
+            '<circle cx="16" cy="17" r="3" fill="#0078D4"/>'
+        )
+    elif icon_type == "apim":
+        # Azure API Management cloud + arrows
+        body = (
+            '<path d="M8,24 H24 A6,6 0 0,0 24,12 A8,8 0 0,0 9,10 A5,5 0 0,0 8,24 Z" fill="url(#azBlue)"/>'
+            '<path d="M11,17 H21 M18,14 L21,17 L18,20" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round"/>'
+        )
+    elif icon_type == "aks":
+        # Azure Kubernetes Service hexagons
+        body = (
+            '<polygon points="16,2 27,8 27,20 16,26 5,20 5,8" fill="url(#azBlue)"/>'
+            '<circle cx="16" cy="14" r="5" stroke="#FFFFFF" stroke-width="2" fill="none"/>'
+            '<circle cx="16" cy="14" r="2" fill="#FFFFFF"/>'
+        )
+    elif icon_type == "openai":
+        # Azure OpenAI neural hexagon + sparkle
+        body = (
+            '<rect x="2" y="2" width="28" height="28" rx="7" fill="url(#azCyan)"/>'
+            '<circle cx="16" cy="16" r="7" stroke="#FFFFFF" stroke-width="2" fill="none"/>'
+            '<path d="M16,6 V11 M16,21 V26 M6,16 H11 M21,16 H26" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>'
+        )
+    elif icon_type == "search":
+        # Azure AI Search lens + nodes
+        body = (
+            '<circle cx="13" cy="13" r="9" fill="url(#azTeal)"/>'
+            '<circle cx="13" cy="13" r="5" fill="#FFFFFF" opacity="0.85"/>'
+            '<line x1="20" y1="20" x2="29" y2="29" stroke="#008272" stroke-width="3.5" stroke-linecap="round"/>'
+        )
+    elif icon_type == "docintel":
+        # Azure AI Document Intelligence page + scan line
+        body = (
+            '<rect x="5" y="2" width="22" height="28" rx="3" fill="url(#azBlue)"/>'
+            '<line x1="9" y1="10" x2="23" y2="10" stroke="#FFFFFF" stroke-width="2"/>'
+            '<line x1="9" y1="15" x2="23" y2="15" stroke="#50E6FF" stroke-width="2.5"/>'
+            '<line x1="9" y1="21" x2="18" y2="21" stroke="#FFFFFF" stroke-width="2"/>'
+        )
+    elif icon_type == "adls":
+        # ADLS Gen2 / Data Lake stacked storage
+        body = (
+            '<ellipse cx="16" cy="8" rx="12" ry="4.5" fill="#50E6FF"/>'
+            '<path d="M4,8 V23 A12,4.5 0 0,0 28,23 V8" fill="url(#azTeal)"/>'
+            '<ellipse cx="16" cy="15.5" rx="12" ry="3.5" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity="0.8"/>'
+        )
+    elif icon_type == "databricks":
+        # Azure Databricks stacked chevrons
+        body = (
+            '<polygon points="16,3 29,10 16,17 3,10" fill="#FF3621"/>'
+            '<polygon points="16,11 29,18 16,25 3,18" fill="#D83B01" opacity="0.9"/>'
+            '<polygon points="16,18 29,25 16,31 3,25" fill="#A4262C" opacity="0.85"/>'
+        )
+    elif icon_type == "keyvault":
+        # Azure Key Vault key inside circle
+        body = (
+            '<circle cx="16" cy="16" r="14" fill="url(#azOrange)"/>'
+            '<circle cx="12" cy="15" r="4" stroke="#FFFFFF" stroke-width="2.2" fill="none"/>'
+            '<path d="M16,15 H25 M22,15 V19 M25,15 V18" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>'
+        )
+    elif icon_type == "monitor":
+        # Azure Monitor gauge / pulse
+        body = (
+            '<circle cx="16" cy="16" r="14" fill="url(#azBlue)"/>'
+            '<polyline points="6,18 11,18 14,10 18,22 21,15 26,15" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linejoin="round"/>'
+        )
+    elif icon_type == "ml":
+        # Azure Machine Learning flask
+        body = (
+            '<path d="M12,3 H20 V11 L28,26 A2,2 0 0,1 26,29 H6 A2,2 0 0,1 4,26 L12,11 Z" fill="url(#azPurple)"/>'
+            '<path d="M9,22 H23 L26,27 H6 Z" fill="#50E6FF" opacity="0.85"/>'
+        )
+    elif icon_type == "gov":
+        # Governance / Audit shield check
+        body = (
+            '<path d="M16,2 L28,7 V16 C28,23 22,28 16,30 C10,28 4,23 4,16 V7 Z" fill="url(#azPurple)"/>'
+            '<polyline points="10,16 14,20 22,11" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        )
+    else:
+        # Generic Azure App / Portal / Users
+        body = (
+            '<rect x="3" y="4" width="26" height="24" rx="4" fill="url(#azBlue)"/>'
+            '<rect x="7" y="9" width="18" height="4" rx="1" fill="#FFFFFF" opacity="0.9"/>'
+            '<rect x="7" y="16" width="8" height="8" rx="1" fill="#50E6FF"/>'
+            '<rect x="17" y="16" width="8" height="8" rx="1" fill="#FFFFFF" opacity="0.7"/>'
+        )
+    return f"{g}{body}</g>"
 
+
+def generate_azure_svg() -> str:
     zones = [
-        # (x, y, w, h, stroke, fill, title, dashed)
-        (30, 75, 1340, 120, "#004578", "#F3F2F1", "IDENTITY, EDGE &amp; ZERO-TRUST INGRESS (Microsoft Entra ID + Azure API Management + Front Door)", True),
-        (30, 215, 860, 260, vnet_stroke, azure_light, "AZURE VIRTUAL NETWORK (VNet) — AKS Private Cluster &amp; AI Application Plane (Private Link Enabled)", True),
-        (910, 215, 460, 260, azure_blue, "#E6F2FB", "AZURE AI SERVICES &amp; MULTI-LLM GATEWAY (Private Endpoints)", True),
-        (30, 495, 860, 165, data_teal, "#F0FAF8", "AZURE ENTERPRISE DATA &amp; LAKEHOUSE PLANE (ADLS Gen2 · Databricks · AI Search · PostgreSQL)", True),
-        (910, 495, 460, 165, gov_purple, "#F7F3FC", "AI GOVERNANCE &amp; MODEL RISK CONTROL PLANE (MRM · HITL · Audit)", True),
-        (30, 680, 1340, 115, sec_orange, "#FFF8F6", "AZURE SECURITY, DEVSECOPS &amp; OBSERVABILITY PLANE (Key Vault · Managed Identity · Monitor · Terraform)", True),
+        (30, 75, 1340, 120, "#004578", "#F3F2F1", "IDENTITY, EDGE &amp; ZERO-TRUST INGRESS (Microsoft Entra ID · Azure API Management · Static Web Apps)"),
+        (30, 215, 860, 260, "#106EBE", "#EFF6FC", "AZURE VIRTUAL NETWORK (VNet) — AKS Private Cluster &amp; Governed AI Application Plane (Private Link)"),
+        (910, 215, 460, 260, "#0078D4", "#E6F2FB", "AZURE AI SERVICES &amp; MULTI-LLM GATEWAY (Private Endpoints)"),
+        (30, 495, 860, 165, "#008272", "#F0FAF8", "AZURE ENTERPRISE DATA &amp; LAKEHOUSE PLANE (AI Search · ADLS Gen2 · Databricks · PostgreSQL)"),
+        (910, 495, 460, 165, "#5C2D91", "#F7F3FC", "AI GOVERNANCE &amp; MODEL RISK CONTROL PLANE (MRM · HITL · Audit Chain)"),
+        (30, 680, 1340, 115, "#D83B01", "#FFF8F6", "AZURE SECURITY, DEVSECOPS &amp; OBSERVABILITY PLANE (Key Vault · Azure Monitor · Azure ML · Terraform)"),
     ]
 
-    # (x, y, w, h, badge, badge_bg, title, subtitle)
+    # (x, y, w, h, icon_type, title, subtitle)
     nodes = [
-        # Edge / Ingress
-        (55, 112, 230, 68, "USR", "#004578", "Enterprise Banking Users", "Ops · Risk · Compliance · Portal"),
-        (335, 112, 260, 68, "EID", "#0078D4", "Microsoft Entra ID", "OIDC · RS256 JWKS · RBAC"),
-        (645, 112, 290, 68, "APIM", "#0078D4", "Azure API Management", "Rate Limit · Quotas · WAF"),
-        (985, 112, 360, 68, "SPA", "#106EBE", "Azure Static Web Apps / Portal", "React + TypeScript · 14 Governance Views"),
-        # AKS / App Plane
-        (55, 255, 250, 82, "AKS", "#0078D4", "FastAPI AI API Gateway", "Tenant Isolation · Idempotency · PII"),
-        (335, 255, 250, 82, "RAG", "#0078D4", "Hybrid RAG Orchestrator", "BM25 + Vector · ACL · Abstention"),
-        (615, 255, 250, 82, "IDP", "#0078D4", "Document IntelligenceSvc", "Extraction · Classification · Review"),
-        (55, 365, 250, 82, "AML", "#0078D4", "Fraud Risk ML Engine", "Disjoint Splits · SHAP · Rules"),
-        (335, 365, 250, 82, "AGT", "#5C2D91", "Agentic Orchestration", "Supervisor · LangGraph / SK"),
-        (615, 365, 250, 82, "MCP", "#5C2D91", "Governed MCP Gateway", "12 Tools · Policy · HITL Gate"),
+        (55, 112, 240, 68, "app", "Enterprise Banking Users", "Ops · Risk · Compliance · Staff"),
+        (340, 112, 260, 68, "entra", "Microsoft Entra ID", "OIDC · RS256 JWKS · RBAC"),
+        (645, 112, 290, 68, "apim", "Azure API Management", "Rate Limit · Quotas · WAF"),
+        (985, 112, 360, 68, "app", "Azure Static Web Apps", "React + TS · 14 Governance Views"),
+        # AKS Plane
+        (55, 255, 250, 82, "aks", "FastAPI AI API Gateway", "AKS · Tenant Isolation · PII"),
+        (335, 255, 250, 82, "search", "Hybrid RAG Orchestrator", "BM25 + Vector · ACL · Abstain"),
+        (615, 255, 250, 82, "docintel", "Document IntelligenceSvc", "Extraction · Classification"),
+        (55, 365, 250, 82, "ml", "Fraud Risk ML Engine", "Disjoint Splits · SHAP · Rules"),
+        (335, 365, 250, 82, "aks", "Agentic Orchestration", "Supervisor · LangGraph / SK"),
+        (615, 365, 250, 82, "gov", "Governed MCP Gateway", "12 Tools · Policy · HITL Gate"),
         # Azure AI Services
-        (935, 255, 410, 62, "AOAI", "#0078D4", "Azure OpenAI Service (Private Endpoint)", "GPT-4o · Zero Data Retention · Restricted/Confidential"),
-        (935, 330, 410, 58, "DOC", "#0078D4", "Azure AI Document Intelligence", "OCR · Layout · Financial Forms + Local Fallback"),
-        (935, 400, 410, 58, "LLM", "#323130", "Multi-LLM Policy Router (Approved Only)", "Ollama (Local) · AWS Bedrock · Claude / Gemini / Mistral"),
+        (935, 255, 410, 62, "openai", "Azure OpenAI Service (Private Endpoint)", "GPT-4o · Zero Data Retention · Restricted"),
+        (935, 330, 410, 58, "docintel", "Azure AI Document Intelligence", "OCR · Layout · Financial Forms + Fallback"),
+        (935, 400, 410, 58, "openai", "Multi-LLM Policy Router (Approved)", "Ollama (Local) · Bedrock · Claude / Gemini"),
         # Data Plane
-        (55, 535, 195, 105, "AIS", "#008272", "Azure AI Search", "Vector + Semantic\nDocument ACLs"),
-        (270, 535, 195, 105, "ADLS", "#008272", "ADLS Gen2 + Delta", "Bronze / Silver / Gold\nQuarantine Tables"),
-        (485, 535, 195, 105, "DBX", "#008272", "Azure Databricks", "PySpark · MLflow\nOpenLineage"),
-        (700, 535, 170, 105, "PG", "#008272", "PostgreSQL + Redis", "pgvector · Approvals\nAudit · Cache"),
+        (55, 535, 195, 105, "search", "Azure AI Search", "Vector + Semantic\nDocument ACLs"),
+        (270, 535, 195, 105, "adls", "ADLS Gen2 + Delta", "Bronze/Silver/Gold\nQuarantine Tables"),
+        (485, 535, 195, 105, "databricks", "Azure Databricks", "PySpark · MLflow\nOpenLineage"),
+        (700, 535, 170, 105, "adls", "PostgreSQL + Redis", "pgvector · Approvals\nAudit · Cache"),
         # Governance Plane
-        (935, 535, 200, 105, "MRM", "#5C2D91", "Model Inventory", "Risk Tiers · Cards\nValidation Gates"),
-        (1150, 535, 195, 105, "AUD", "#5C2D91", "HITL & Audit Chain", "SHA-256 Hash Log\nSingle-Use Digest"),
-        # Security & Control Plane
-        (55, 718, 295, 62, "AKV", "#D83B01", "Azure Key Vault & Managed Identity", "Zero Hardcoded Secrets · Private Link"),
-        (375, 718, 295, 62, "MON", "#D83B01", "Azure Monitor & App Insights", "OpenTelemetry · Prometheus · SLOs"),
-        (695, 718, 310, 62, "AZML", "#D83B01", "Azure Machine Learning & Evals", "200-Case LLMOps Gates · Model Registry"),
-        (1030, 718, 315, 62, "IAC", "#323130", "Terraform · Helm · Argo CD · OPA", "GitHub Actions · Bandit · Gitleaks"),
+        (935, 535, 200, 105, "gov", "Model Inventory", "Risk Tiers · Cards\nValidation Gates"),
+        (1150, 535, 195, 105, "gov", "HITL & Audit Chain", "SHA-256 Hash Log\nSingle-Use Digest"),
+        # Control Plane
+        (55, 718, 295, 62, "keyvault", "Azure Key Vault & Managed ID", "Zero Secrets · Private Link"),
+        (375, 718, 295, 62, "monitor", "Azure Monitor & App Insights", "OpenTelemetry · Prometheus"),
+        (695, 718, 310, 62, "ml", "Azure Machine Learning", "200-Case LLMOps Gates · MRM"),
+        (1030, 718, 315, 62, "aks", "Terraform · Helm · Argo CD", "AKS · OPA · Bandit · Gitleaks"),
     ]
 
     arrows = [
-        (285, 146, 335, 146),
-        (595, 146, 645, 146),
+        (295, 146, 340, 146),
+        (600, 146, 645, 146),
         (935, 146, 985, 146),
         (790, 180, 180, 255),
         (305, 296, 335, 296),
@@ -81,45 +165,40 @@ def generate_azure_svg() -> str:
     lines = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 825" width="1400" height="825" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">',
         '  <defs>',
-        '    <marker id="az-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">',
-        '      <path d="M 0 1 L 10 5 L 0 9 z" fill="#004578"/>',
-        '    </marker>',
-        '    <filter id="shadow" x="-2%" y="-2%" width="104%" height="108%">',
-        '      <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.08"/>',
-        '    </filter>',
+        '    <linearGradient id="azBlue" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0078D4"/><stop offset="100%" stop-color="#004578"/></linearGradient>',
+        '    <linearGradient id="azCyan" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#50E6FF"/><stop offset="100%" stop-color="#0078D4"/></linearGradient>',
+        '    <linearGradient id="azTeal" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00B294"/><stop offset="100%" stop-color="#008272"/></linearGradient>',
+        '    <linearGradient id="azPurple" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#8661C5"/><stop offset="100%" stop-color="#5C2D91"/></linearGradient>',
+        '    <linearGradient id="azOrange" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFB900"/><stop offset="100%" stop-color="#D83B01"/></linearGradient>',
+        '    <marker id="az-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#004578"/></marker>',
+        '    <filter id="shadow" x="-2%" y="-2%" width="104%" height="108%"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.08"/></filter>',
         '  </defs>',
         '  <rect width="1400" height="825" fill="#FFFFFF"/>',
         '  <rect x="0" y="0" width="1400" height="58" fill="#004578"/>',
         '  <text x="30" y="36" font-size="20" font-weight="700" fill="#FFFFFF">Enterprise Banking AI Control Plane — Azure Native Reference Architecture</text>',
-        '  <text x="1150" y="35" font-size="12" font-weight="600" fill="#CDE6F7">Synthetic Data Only · Zero-Trust</text>',
+        '  <text x="1120" y="35" font-size="12" font-weight="600" fill="#CDE6F7">Azure Native Icons · Zero-Trust</text>',
     ]
 
-    for x, y, w, h, stroke, fill, title, dashed in zones:
-        dash_attr = ' stroke-dasharray="6,4"' if dashed else ""
+    for x, y, w, h, stroke, fill, title in zones:
         lines.append(
-            f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="1.8"{dash_attr}/>'
+            f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="1.8" stroke-dasharray="6,4"/>'
         )
         lines.append(
             f'  <text x="{x + 14}" y="{y + 22}" font-size="11.5" font-weight="700" fill="{stroke}">{title}</text>'
         )
 
-    for x, y, w, h, badge, badge_bg, title, subtitle in nodes:
+    for x, y, w, h, icon_type, title, subtitle in nodes:
         lines.append(
             f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="#FFFFFF" stroke="#C8C6C4" stroke-width="1.2" filter="url(#shadow)"/>'
         )
+        lines.append(f"  {azure_icon_svg(icon_type, x + 10, y + 10)}")
         lines.append(
-            f'  <rect x="{x + 10}" y="{y + 12}" width="40" height="24" rx="4" fill="{badge_bg}"/>'
-        )
-        lines.append(
-            f'  <text x="{x + 30}" y="{y + 28}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">{html.escape(badge)}</text>'
-        )
-        lines.append(
-            f'  <text x="{x + 58}" y="{y + 28}" font-size="12.5" font-weight="700" fill="#201F1E">{html.escape(title)}</text>'
+            f'  <text x="{x + 50}" y="{y + 28}" font-size="12.5" font-weight="700" fill="#201F1E">{html.escape(title)}</text>'
         )
         sub_lines = subtitle.split("\n")
         for idx, sub in enumerate(sub_lines):
             lines.append(
-                f'  <text x="{x + 12}" y="{y + 52 + idx * 16}" font-size="11" fill="#605E5C">{html.escape(sub)}</text>'
+                f'  <text x="{x + 12}" y="{y + 56 + idx * 16}" font-size="11" fill="#605E5C">{html.escape(sub)}</text>'
             )
 
     for x1, y1, x2, y2 in arrows:
@@ -131,84 +210,11 @@ def generate_azure_svg() -> str:
     return "\n".join(lines)
 
 
-def generate_drawio_xml() -> str:
-    return """<mxfile host="app.diagrams.net" agent="enterprise-banking-ai-control-plane" version="24.7.0">
-  <diagram id="azure-banking-ai-arch" name="Azure Native Architecture">
-    <mxGraphModel dx="1420" dy="840" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="850" math="0" shadow="0">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="zone-edge" value="Identity, Edge &amp; Zero-Trust Ingress (Microsoft Entra ID + Azure APIM)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#F3F2F1;strokeColor=#004578;verticalAlign=top;fontStyle=1;fontColor=#004578;" vertex="1" parent="1">
-          <mxGeometry x="30" y="30" width="1340" height="120" as="geometry" />
-        </mxCell>
-        <mxCell id="n-entra" value="Microsoft Entra ID&#xa;(RS256 JWKS · RBAC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FC;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-edge">
-          <mxGeometry x="40" y="40" width="240" height="60" as="geometry" />
-        </mxCell>
-        <mxCell id="n-apim" value="Azure API Management&#xa;(Rate Limit · WAF · Quotas)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FC;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-edge">
-          <mxGeometry x="340" y="40" width="260" height="60" as="geometry" />
-        </mxCell>
-        <mxCell id="n-portal" value="Azure Static Web Apps&#xa;(React + TS 14-View Portal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FC;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-edge">
-          <mxGeometry x="660" y="40" width="260" height="60" as="geometry" />
-        </mxCell>
-        <mxCell id="zone-aks" value="Azure VNet — AKS Private Cluster &amp; Governed AI Application Plane" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#EFF6FC;strokeColor=#106EBE;verticalAlign=top;fontStyle=1;fontColor=#106EBE;" vertex="1" parent="1">
-          <mxGeometry x="30" y="170" width="860" height="240" as="geometry" />
-        </mxCell>
-        <mxCell id="n-api" value="FastAPI AI Gateway&#xa;(Tenant Isolation · PII)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
-          <mxGeometry x="30" y="45" width="240" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="n-rag" value="Hybrid RAG Engine&#xa;(BM25 + Vector · ACL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
-          <mxGeometry x="310" y="45" width="240" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="n-mcp" value="Governed MCP Gateway&#xa;(12 Tools · HITL Approval)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F3FC;strokeColor=#5C2D91;fontStyle=1;" vertex="1" parent="zone-aks">
-          <mxGeometry x="590" y="45" width="240" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="n-fraud" value="Fraud Risk ML Engine&#xa;(Disjoint Splits · SHAP)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
-          <mxGeometry x="30" y="140" width="240" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="n-idp" value="Document Intelligence&#xa;(Azure Doc Intel + Local)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
-          <mxGeometry x="310" y="140" width="240" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="n-agents" value="Agentic Orchestration&#xa;(Supervisor · LangGraph/SK)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F3FC;strokeColor=#5C2D91;fontStyle=1;" vertex="1" parent="zone-aks">
-          <mxGeometry x="590" y="140" width="240" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="zone-ai" value="Azure AI Services &amp; Multi-LLM Gateway (Private Endpoints)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#E6F2FB;strokeColor=#0078D4;verticalAlign=top;fontStyle=1;fontColor=#0078D4;" vertex="1" parent="1">
-          <mxGeometry x="910" y="170" width="460" height="240" as="geometry" />
-        </mxCell>
-        <mxCell id="n-aoai" value="Azure OpenAI Service (GPT-4o · Zero Data Retention)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-ai">
-          <mxGeometry x="30" y="45" width="400" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="n-docintel" value="Azure AI Document Intelligence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-ai">
-          <mxGeometry x="30" y="110" width="400" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="n-multillm" value="Multi-LLM Policy Router (Ollama · Bedrock · Claude · Gemini)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#323130;fontStyle=1;" vertex="1" parent="zone-ai">
-          <mxGeometry x="30" y="170" width="400" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="zone-data" value="Azure Enterprise Data &amp; Lakehouse Plane (AI Search · ADLS Gen2 · Databricks · PostgreSQL)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#F0FAF8;strokeColor=#008272;verticalAlign=top;fontStyle=1;fontColor=#008272;" vertex="1" parent="1">
-          <mxGeometry x="30" y="430" width="860" height="140" as="geometry" />
-        </mxCell>
-        <mxCell id="zone-gov" value="AI Governance &amp; Model Risk Plane (MRM · HITL · SHA-256 Audit)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#F7F3FC;strokeColor=#5C2D91;verticalAlign=top;fontStyle=1;fontColor=#5C2D91;" vertex="1" parent="1">
-          <mxGeometry x="910" y="430" width="460" height="140" as="geometry" />
-        </mxCell>
-        <mxCell id="zone-ctrl" value="Azure Security, DevSecOps &amp; Observability (Key Vault · Managed Identity · Azure Monitor · Azure ML · Terraform · OPA)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#FFF8F6;strokeColor=#D83B01;verticalAlign=top;fontStyle=1;fontColor=#D83B01;" vertex="1" parent="1">
-          <mxGeometry x="30" y="590" width="1340" height="100" as="geometry" />
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
-</mxfile>
-"""
-
-
 def main() -> None:
-    svg_content = generate_azure_svg()
     svg_path = ARCH_DIR / "azure-native-architecture.svg"
-    svg_path.write_text(svg_content, encoding="utf-8")
-    ET.parse(svg_path)  # Strictly validate XML
-
-    drawio_path = ARCH_DIR / "azure-native-architecture.drawio"
-    drawio_path.write_text(generate_drawio_xml(), encoding="utf-8")
-    ET.parse(drawio_path)  # Strictly validate Draw.io XML
-    print("Generated and XML-validated azure-native-architecture.svg and azure-native-architecture.drawio")
+    svg_path.write_text(generate_azure_svg(), encoding="utf-8")
+    ET.parse(svg_path)
+    print("Generated and XML-validated icon-rich azure-native-architecture.svg")
 
 
 if __name__ == "__main__":

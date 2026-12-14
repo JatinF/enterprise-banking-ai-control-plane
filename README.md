@@ -28,7 +28,9 @@ uvicorn apps.api.main:app --reload --port 8000
 
 ## Enterprise Architecture
 
-![Enterprise Banking AI Control Plane Architecture](docs/architecture/enterprise-banking-ai-platform.svg)
+![Enterprise Banking AI Control Plane — Azure Native Architecture](docs/architecture/azure-native-architecture.svg)
+
+> **Editable Diagram Sources**: [Draw.io (Azure Native)](docs/architecture/azure-native-architecture.drawio) · [Excalidraw](docs/architecture/enterprise-banking-ai-platform.excalidraw)
 
 The platform separates responsibilities across four distinct planes: **Application Plane**, **Enterprise Data Plane**, **AI Governance Plane**, and **Platform Control Plane**.
 

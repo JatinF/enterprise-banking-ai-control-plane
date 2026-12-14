@@ -1,0 +1,64 @@
+<mxfile host="app.diagrams.net" agent="enterprise-banking-ai-control-plane" version="24.7.0">
+  <diagram id="azure-banking-ai-arch" name="Azure Native Architecture">
+    <mxGraphModel dx="1420" dy="840" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="zone-edge" value="Identity, Edge &amp; Zero-Trust Ingress (Microsoft Entra ID + Azure APIM)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#F3F2F1;strokeColor=#004578;verticalAlign=top;fontStyle=1;fontColor=#004578;" vertex="1" parent="1">
+          <mxGeometry x="30" y="30" width="1340" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="n-entra" value="Microsoft Entra ID&#xa;(RS256 JWKS · RBAC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FC;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-edge">
+          <mxGeometry x="40" y="40" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n-apim" value="Azure API Management&#xa;(Rate Limit · WAF · Quotas)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FC;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-edge">
+          <mxGeometry x="340" y="40" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n-portal" value="Azure Static Web Apps&#xa;(React + TS 14-View Portal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FC;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-edge">
+          <mxGeometry x="660" y="40" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-aks" value="Azure VNet — AKS Private Cluster &amp; Governed AI Application Plane" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#EFF6FC;strokeColor=#106EBE;verticalAlign=top;fontStyle=1;fontColor=#106EBE;" vertex="1" parent="1">
+          <mxGeometry x="30" y="170" width="860" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="n-api" value="FastAPI AI Gateway&#xa;(Tenant Isolation · PII)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
+          <mxGeometry x="30" y="45" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-rag" value="Hybrid RAG Engine&#xa;(BM25 + Vector · ACL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
+          <mxGeometry x="310" y="45" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-mcp" value="Governed MCP Gateway&#xa;(12 Tools · HITL Approval)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F3FC;strokeColor=#5C2D91;fontStyle=1;" vertex="1" parent="zone-aks">
+          <mxGeometry x="590" y="45" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-fraud" value="Fraud Risk ML Engine&#xa;(Disjoint Splits · SHAP)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
+          <mxGeometry x="30" y="140" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-idp" value="Document Intelligence&#xa;(Azure Doc Intel + Local)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-aks">
+          <mxGeometry x="310" y="140" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-agents" value="Agentic Orchestration&#xa;(Supervisor · LangGraph/SK)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F3FC;strokeColor=#5C2D91;fontStyle=1;" vertex="1" parent="zone-aks">
+          <mxGeometry x="590" y="140" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-ai" value="Azure AI Services &amp; Multi-LLM Gateway (Private Endpoints)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#E6F2FB;strokeColor=#0078D4;verticalAlign=top;fontStyle=1;fontColor=#0078D4;" vertex="1" parent="1">
+          <mxGeometry x="910" y="170" width="460" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="n-aoai" value="Azure OpenAI Service (GPT-4o · Zero Data Retention)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-ai">
+          <mxGeometry x="30" y="45" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="n-docintel" value="Azure AI Document Intelligence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;fontStyle=1;" vertex="1" parent="zone-ai">
+          <mxGeometry x="30" y="110" width="400" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="n-multillm" value="Multi-LLM Policy Router (Ollama · Bedrock · Claude · Gemini)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#323130;fontStyle=1;" vertex="1" parent="zone-ai">
+          <mxGeometry x="30" y="170" width="400" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-data" value="Azure Enterprise Data &amp; Lakehouse Plane (AI Search · ADLS Gen2 · Databricks · PostgreSQL)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#F0FAF8;strokeColor=#008272;verticalAlign=top;fontStyle=1;fontColor=#008272;" vertex="1" parent="1">
+          <mxGeometry x="30" y="430" width="860" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-gov" value="AI Governance &amp; Model Risk Plane (MRM · HITL · SHA-256 Audit)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#F7F3FC;strokeColor=#5C2D91;verticalAlign=top;fontStyle=1;fontColor=#5C2D91;" vertex="1" parent="1">
+          <mxGeometry x="910" y="430" width="460" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="zone-ctrl" value="Azure Security, DevSecOps &amp; Observability (Key Vault · Managed Identity · Azure Monitor · Azure ML · Terraform · OPA)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#FFF8F6;strokeColor=#D83B01;verticalAlign=top;fontStyle=1;fontColor=#D83B01;" vertex="1" parent="1">
+          <mxGeometry x="30" y="590" width="1340" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

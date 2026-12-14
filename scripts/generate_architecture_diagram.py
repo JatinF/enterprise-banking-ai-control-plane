@@ -1,6 +1,7 @@
 # language: Python 3.12, file: scripts/generate_architecture_diagram.py
 """Generate a detailed Excalidraw v2 architecture diagram and matching crisp SVG."""
 
+import html
 import json
 from pathlib import Path
 
@@ -219,7 +220,7 @@ def build_architecture() -> None:
             f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{bg}" stroke="{stroke}" stroke-width="2" stroke-dasharray="6,4"/>'
         )
         svg_lines.append(
-            f'  <text x="{x + 14}" y="{y + 24}" font-size="13" font-weight="700" fill="{stroke}">{label}</text>'
+            f'  <text x="{x + 14}" y="{y + 24}" font-size="13" font-weight="700" fill="{stroke}">{html.escape(label)}</text>'
         )
 
     for bid, x, y, w, h, stroke, bg, text in all_boxes:
@@ -228,11 +229,11 @@ def build_architecture() -> None:
         )
         lines = text.split("\n")
         svg_lines.append(
-            f'  <text x="{x + 14}" y="{y + 26}" font-size="13" font-weight="700" fill="#0f172a">{lines[0]}</text>'
+            f'  <text x="{x + 14}" y="{y + 26}" font-size="13" font-weight="700" fill="#0f172a">{html.escape(lines[0])}</text>'
         )
         if len(lines) > 1:
             svg_lines.append(
-                f'  <text x="{x + 14}" y="{y + 46}" font-size="11.5" fill="#475569">{lines[1]}</text>'
+                f'  <text x="{x + 14}" y="{y + 46}" font-size="11.5" fill="#475569">{html.escape(lines[1])}</text>'
             )
 
     for aid, x, y, dx, dy in arrows:

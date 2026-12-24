@@ -210,7 +210,8 @@ def build_architecture() -> None:
 
     # Generate crisp matching SVG
     svg_lines = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 940" width="1260" height="940" font-family="Inter, system-ui, -apple-system, sans-serif">',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 940" width="1260" height="940" font-family="Inter, system-ui, -apple-system, sans-serif" role="img">',
+        "  <title>Enterprise Banking AI Control Plane reference architecture</title>",
         '  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/></marker></defs>',
         '  <rect width="1260" height="940" fill="#ffffff"/>',
         '  <text x="40" y="40" font-size="21" font-weight="700" fill="#0b1f3a">Enterprise Banking AI Control Plane — Reference Architecture (Azure + Local Profile)</text>',

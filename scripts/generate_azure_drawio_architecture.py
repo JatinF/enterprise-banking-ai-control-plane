@@ -124,7 +124,7 @@ def generate_azure_svg() -> str:
         # AKS Plane
         (55, 255, 250, 82, "aks", "FastAPI AI API Gateway", "AKS · Tenant Isolation · PII"),
         (335, 255, 250, 82, "search", "Hybrid RAG Orchestrator", "BM25 + Vector · ACL · Abstain"),
-        (615, 255, 250, 82, "docintel", "Document IntelligenceSvc", "Extraction · Classification"),
+        (615, 255, 250, 82, "docintel", "Document Intelligence", "Extraction · Classification"),
         (55, 365, 250, 82, "ml", "Fraud Risk ML Engine", "Disjoint Splits · SHAP · Rules"),
         (335, 365, 250, 82, "aks", "Agentic Orchestration", "Supervisor · LangGraph / SK"),
         (615, 365, 250, 82, "gov", "Governed MCP Gateway", "12 Tools · Policy · HITL Gate"),
@@ -151,19 +151,23 @@ def generate_azure_svg() -> str:
         (295, 146, 340, 146),
         (600, 146, 645, 146),
         (935, 146, 985, 146),
-        (790, 180, 180, 255),
         (305, 296, 335, 296),
         (585, 296, 615, 296),
         (305, 406, 335, 406),
         (585, 406, 615, 406),
         (865, 406, 935, 428),
         (865, 296, 935, 286),
-        (460, 337, 152, 535),
-        (740, 447, 1245, 535),
+    ]
+    # Cross-zone links run through the gutters so they never cross a box or a zone title.
+    routes = [
+        "M790 180 V205 H37 V296 H55",  # API Management -> FastAPI gateway
+        "M460 337 V351 H320 V485 H37 V587 H55",  # Hybrid RAG -> Azure AI Search
+        "M740 447 V485 H1357 V587 H1345",  # MCP gateway -> HITL and audit chain
     ]
 
     lines = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 825" width="1400" height="825" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 825" width="1400" height="825" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif" role="img">',
+        "  <title>Enterprise Banking AI Control Plane: Azure native reference architecture</title>",
         '  <defs>',
         '    <linearGradient id="azBlue" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0078D4"/><stop offset="100%" stop-color="#004578"/></linearGradient>',
         '    <linearGradient id="azCyan" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#50E6FF"/><stop offset="100%" stop-color="#0078D4"/></linearGradient>',
@@ -196,14 +200,21 @@ def generate_azure_svg() -> str:
             f'  <text x="{x + 50}" y="{y + 28}" font-size="12.5" font-weight="700" fill="#201F1E">{html.escape(title)}</text>'
         )
         sub_lines = subtitle.split("\n")
+        # Short cards have no room under the icon, so the subtitle sits beside it.
+        sx, sy = (x + 50, y + 46) if h < 80 else (x + 12, y + 56)
         for idx, sub in enumerate(sub_lines):
             lines.append(
-                f'  <text x="{x + 12}" y="{y + 56 + idx * 16}" font-size="11" fill="#605E5C">{html.escape(sub)}</text>'
+                f'  <text x="{sx}" y="{sy + idx * 16}" font-size="11" fill="#605E5C">{html.escape(sub)}</text>'
             )
 
     for x1, y1, x2, y2 in arrows:
         lines.append(
             f'  <line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#004578" stroke-width="1.8" marker-end="url(#az-arrow)"/>'
+        )
+
+    for d in routes:
+        lines.append(
+            f'  <path d="{d}" fill="none" stroke="#004578" stroke-width="1.8" marker-end="url(#az-arrow)"/>'
         )
 
     lines.append("</svg>")

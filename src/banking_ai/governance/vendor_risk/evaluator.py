@@ -1,4 +1,6 @@
 # language: Python 3.12, file: src/banking_ai/governance/vendor_risk/evaluator.py
+from collections.abc import Mapping
+
 from pydantic import BaseModel
 
 WEIGHTS: dict[str, float] = {
@@ -23,7 +25,7 @@ class VendorScorecard(BaseModel):
     weighted_score: float
 
 
-def compute_weighted_score(scores: dict[str, float]) -> float:
+def compute_weighted_score(scores: Mapping[str, float]) -> float:
     total = sum(scores.get(dim, 0.0) * weight for dim, weight in WEIGHTS.items())
     return round(total, 2)
 
@@ -105,7 +107,7 @@ def get_vendor_scorecards() -> list[VendorScorecard]:
             verification_status=status,
             approval_status=approval,
             allowed_data_classifications=classes,
-            dimension_scores=dims,
+            dimension_scores={name: float(score) for name, score in dims.items()},
             weighted_score=compute_weighted_score(dims),
         )
         for prov, status, approval, classes, dims in raw

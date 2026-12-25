@@ -4,7 +4,7 @@ import math
 from pydantic import BaseModel, Field
 
 from banking_ai.authorization.rbac import can_access_classification
-from banking_ai.core.enums import Role
+from banking_ai.core.enums import DataClassification, Role
 from banking_ai.identity.auth import Principal
 from banking_ai.rag.embeddings.embedder import DeterministicHashEmbedder, cosine_similarity
 from banking_ai.rag.ingestion.pipeline import DocumentChunk, IngestionPipeline, PolicyDocument
@@ -213,7 +213,7 @@ def load_default_synthetic_policies(index: HybridRAGIndex) -> int:
             doc_id="pol-comp-001",
             title="Model Risk Management & Regulatory Control Framework",
             category="Compliance",
-            classification="confidential",
+            classification=DataClassification.CONFIDENTIAL,
             allowed_roles=[Role.COMPLIANCE_OFFICER, Role.MODEL_VALIDATOR, Role.RISK_ANALYST, Role.PLATFORM_ADMIN],
             content=(
                 "All high-risk AI models must maintain an up-to-date model inventory record, "
